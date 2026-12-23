@@ -62,11 +62,20 @@ Model Context Protocol (MCP) server for interacting with IBM Storage Scale.
    username = your-username
    password = your-ssh-password
    key_path = your-ssh-key  # Alternative to password authentication
+   # File with the SSH host key of the node above (default: ~/.ssh/known_hosts)
+   # known_hosts = /path/to/known_hosts
    ```
 
    Replace the placeholder values with your actual Scale cluster credentials and connection details.
 
    **Note:** The `[ssh]` section is required for CLI-based tools that execute commands directly on Scale nodes (such as policy operations). You can use either password or SSH key authentication (precedence over password authentication).
+
+   The server connects only to a node whose SSH host key it already knows. Add the key to `~/.ssh/known_hosts` of the user that runs the server, or to the file set in `known_hosts`:
+   ```bash
+   ssh-keyscan -p 22 your-scale-node.example.com >> ~/.ssh/known_hosts
+   ssh-keygen -lf ~/.ssh/known_hosts
+   ```
+   Use the same host name and port as in the `[ssh]` section. Compare the fingerprint with the one shown on the node itself by `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. In a container, mount the file and set `known_hosts` to its path.
 
 3. **Start the server using uv or python**:
    ```bash
