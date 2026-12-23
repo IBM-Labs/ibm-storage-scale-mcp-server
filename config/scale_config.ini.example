@@ -19,3 +19,5 @@ port = 22
 username = your-username
 password = your-ssh-password
 key_path = your-ssh-key  # Alternative to password authentication
+# File with the SSH host key of the node above (default: ~/.ssh/known_hosts)
+# known_hosts = /path/to/known_hosts

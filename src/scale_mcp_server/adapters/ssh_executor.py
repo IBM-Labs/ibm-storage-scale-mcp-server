@@ -33,7 +33,8 @@ class SSHCommandExecutor(CommandExecutorInterface):
         password: Optional[str] = None,
         key_filename: Optional[str] = None,
         port: int = 22,
-        command_timeout: int = 30
+        command_timeout: int = 30,
+        known_hosts: Optional[str] = None
     ):
         """Initialize the SSH command executor.
         
@@ -44,6 +45,8 @@ class SSHCommandExecutor(CommandExecutorInterface):
             key_filename: Path to SSH private key file (optional)
             port: SSH port (default: 22)
             command_timeout: Maximum execution time in seconds (default: 30)
+            known_hosts: Path to the known_hosts file that holds the remote
+                host's key (default: ~/.ssh/known_hosts)
             
         Raises:
             CommandError: If configuration is invalid
@@ -63,6 +66,7 @@ class SSHCommandExecutor(CommandExecutorInterface):
         self.key_filename = key_filename
         self.port = port
         self.command_timeout = command_timeout
+        self.known_hosts = known_hosts
         self.ssh_client: Optional[Any] = None
         
         logger.info(
@@ -73,6 +77,9 @@ class SSHCommandExecutor(CommandExecutorInterface):
     def connect(self) -> None:
         """Establish SSH connection.
         
+        The remote host's key must be in the known_hosts file. An unknown or
+        changed key is refused before any credentials are sent.
+        
         Raises:
             SSHConnectionError: If connection fails
         """
@@ -82,7 +89,8 @@ class SSHCommandExecutor(CommandExecutorInterface):
         
         try:
             self.ssh_client = paramiko.SSHClient()  # type: ignore
-            self.ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())  # type: ignore
+            self.ssh_client.load_system_host_keys(self.known_hosts)  # type: ignore
+            self.ssh_client.set_missing_host_key_policy(paramiko.RejectPolicy())  # type: ignore
             
             connect_kwargs = {
                 'hostname': self.host,
