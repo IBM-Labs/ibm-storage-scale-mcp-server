@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 import os
 import json
+import re
 
 from scale_mcp_server.adapters.ssh_executor import SSHCommandExecutor
 from scale_mcp_server.adapters.base import CommandError
@@ -46,6 +47,9 @@ if SSH_KNOWN_HOSTS:
 # Get timeout from config, default to 5.0 seconds (same as HTTP API)
 COMMAND_TIMEOUT = int(float(config.get('scale_api', {}).get('timeout', 5.0)))
 
+# A leading '-' would be read as a command option, and a '/' as a directory
+FILESYSTEM_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+
 
 @mcp.tool()
 def apply_policy(filesystem: str) -> str:
@@ -60,6 +64,12 @@ def apply_policy(filesystem: str) -> str:
     Returns:
         str: Command output and execution status
     """
+    if not FILESYSTEM_NAME.fullmatch(filesystem):
+        raise CommandError(
+            f"Invalid filesystem name {filesystem!r}: use up to 128 letters, digits, "
+            "'_', '.' or '-', starting with a letter, digit or '_'"
+        )
+
     try:
         # Create SSH executor with configured timeout
         executor = SSHCommandExecutor(

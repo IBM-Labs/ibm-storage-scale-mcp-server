@@ -5,6 +5,7 @@ This module provides remote command execution via SSH using paramiko.
 
 from typing import Optional, Any
 import logging
+import shlex
 import paramiko
 
 from .base import (
@@ -143,7 +144,8 @@ class SSHCommandExecutor(CommandExecutorInterface):
             Parameters like 'shell' and 'cwd' from local execution are not
             applicable to SSH execution and will be ignored if provided.
         """
-        command_str = ' '.join(command)
+        # The remote shell parses this string, so quote every argument
+        command_str = shlex.join(command)
         
         try:
             # Connect if not already connected
